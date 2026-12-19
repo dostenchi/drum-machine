@@ -1,0 +1,34 @@
+﻿name: Build Windows VST3
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCOPY_AFTER_BUILD=OFF
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Package artifact
+        shell: pwsh
+        run: |
+          $out = "artifact/DrumMachine-VST3-Windows"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $vst = Get-ChildItem -Path build -Recurse -Directory -Filter "*.vst3" | Select-Object -First 1
+          if (-not $vst) { throw "VST3 bundle not found in build output" }
+          Copy-Item -Recurse -Force $vst.FullName (Join-Path $out $vst.Name)
+          Get-ChildItem -Recurse $out
+
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: DrumMachine-VST3-Windows
+          path: artifact/DrumMachine-VST3-Windows
