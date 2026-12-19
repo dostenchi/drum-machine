@@ -230,7 +230,7 @@ void DrumMachineProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
 
     if (gotPos) {
         if (auto bpm = posInfo.getBpm()) lastHostBpm.store(*bpm);
-        if (auto playing = posInfo.getIsPlaying()) hostPlaying.store(*playing);
+        hostPlaying.store(posInfo.getIsPlaying());
     }
 
     triggerBuffer.clear();
@@ -290,14 +290,14 @@ void DrumMachineProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
         if (getBusCount(false) > lane + 1) {
             auto laneBus = getBusBuffer(buffer, false, lane + 1);
             if (laneBus.getNumChannels() >= 2) {
-                laneBus->addFrom(0, 0, tempBuffer, 0, 0, numSamples);
-                laneBus->addFrom(1, 0, tempBuffer, 1, 0, numSamples);
+                laneBus.addFrom(0, 0, tempBuffer, 0, 0, numSamples);
+                laneBus.addFrom(1, 0, tempBuffer, 1, 0, numSamples);
             }
         }
 
         if (audible && masterBus.getNumChannels() >= 2) {
-            masterBus->addFrom(0, 0, tempBuffer, 0, 0, numSamples);
-            masterBus->addFrom(1, 0, tempBuffer, 1, 0, numSamples);
+            masterBus.addFrom(0, 0, tempBuffer, 0, 0, numSamples);
+            masterBus.addFrom(1, 0, tempBuffer, 1, 0, numSamples);
         }
     }
 
