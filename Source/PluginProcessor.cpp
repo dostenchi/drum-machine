@@ -187,7 +187,12 @@ void DrumMachineProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 void DrumMachineProcessor::releaseResources() {}
 
 void DrumMachineProcessor::applyChokes(int triggeredLane) {
-    int group = lanes[(size_t)triggeredLane].chokeGroup;
+    // called from audio thread; uses current lane config snapshot copied into member lanes
+    int group = 0;
+    {
+        // lanes chokeGroup is stable enough; read directly
+        group = lanes[(size_t)triggeredLane].chokeGroup;
+    }
     if (group <= 0) return;
     for (int i=0;i<kNumLanes;++i) {
         if (i == triggeredLane) continue;
@@ -203,8 +208,8 @@ void DrumMachineProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
     const int numSamples = buffer.getNumSamples();
 
     for (int bus = 0; bus < getBusCount(false); ++bus) {
-        auto* b = getBusBuffer(buffer, false, bus);
-        if (b) b->clear();
+        auto b = getBusBuffer(buffer, false, bus);
+        if (b.getNumChannels() > 0) b.clear();
     }
 
     std::array<LaneState, kNumLanes> lanesCopy;
@@ -238,8 +243,8 @@ void DrumMachineProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
     for (int i=0;i<kNumLanes;++i) if (lanesCopy[(size_t)i].solo) { anySolo = true; break; }
 
     if (tempBuffer.getNumSamples() < numSamples) tempBuffer.setSize(2, numSamples, false, false, true);
-    auto* masterBus = getBusBuffer(buffer, false, 0);
-    if (!masterBus) return;
+    auto masterBus = getBusBuffer(buffer, false, 0);
+    if (masterBus.getNumChannels() == 0) return;
 
     for (int lane = 0; lane < kNumLanes; ++lane) {
         auto& ls = lanesCopy[(size_t)lane];
@@ -283,25 +288,25 @@ void DrumMachineProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
         tempBuffer.applyGain(1, 0, numSamples, rGain);
 
         if (getBusCount(false) > lane + 1) {
-            auto* laneBus = getBusBuffer(buffer, false, lane + 1);
-            if (laneBus && laneBus->getNumChannels() >= 2) {
+            auto laneBus = getBusBuffer(buffer, false, lane + 1);
+            if (laneBus.getNumChannels() >= 2) {
                 laneBus->addFrom(0, 0, tempBuffer, 0, 0, numSamples);
                 laneBus->addFrom(1, 0, tempBuffer, 1, 0, numSamples);
             }
         }
 
-        if (audible && masterBus->getNumChannels() >= 2) {
+        if (audible && masterBus.getNumChannels() >= 2) {
             masterBus->addFrom(0, 0, tempBuffer, 0, 0, numSamples);
             masterBus->addFrom(1, 0, tempBuffer, 1, 0, numSamples);
         }
     }
 
     float masterVol = std::clamp(globalCopy.masterVolume, 0.0f, 1.0f);
-    masterBus->applyGain(masterVol);
+    masterBus.applyGain(masterVol);
 
     if (globalCopy.limiterOn) {
-        for (int ch = 0; ch < masterBus->getNumChannels(); ++ch) {
-            auto* data = masterBus->getWritePointer(ch);
+        for (int ch = 0; ch < masterBus.getNumChannels(); ++ch) {
+            auto* data = masterBus.getWritePointer(ch);
             for (int i = 0; i < numSamples; ++i) {
                 float x = data[i];
                 if (x > 1.0f) x = 1.0f - std::exp(-(x - 1.0f));
@@ -608,6 +613,10 @@ juce::AudioProcessorEditor* DrumMachineProcessor::createEditor() {
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() {
     return new dm::DrumMachineProcessor();
 }
+
+
+
+
 
 
 

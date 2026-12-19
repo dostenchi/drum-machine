@@ -93,12 +93,11 @@ void Sequencer::process(const juce::AudioPlayHead::PositionInfo& pos, int numSam
     outTriggers.clear();
     auto bpmOpt = pos.getBpm();
     auto ppqOpt = pos.getPpqPosition();
-    auto playingOpt = pos.getIsPlaying();
-    if (!bpmOpt.hasValue() || !ppqOpt.hasValue() || !playingOpt.hasValue()) return;
+    if (!bpmOpt.hasValue() || !ppqOpt.hasValue()) return;
 
     double bpm = *bpmOpt;
     double ppq = *ppqOpt;
-    bool playing = *playingOpt;
+    bool playing = pos.getIsPlaying();
     if (bpm <= 0.0) bpm = 120.0;
 
     // handle transport start/stop/loop
@@ -275,3 +274,5 @@ void Sequencer::toggleABNow(GlobalState& g) {
 }
 
 } // namespace dm
+
+

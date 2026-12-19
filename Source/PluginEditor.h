@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "PluginProcessor.h"
@@ -36,6 +36,8 @@ public:
 
     bool isInterestedInFileDrag(const juce::StringArray& files) override;
     void filesDropped(const juce::StringArray& files, int x, int y) override;
+    void mouseDown(const juce::MouseEvent& e) override;
+    void mouseUp(const juce::MouseEvent& e) override;
 
 private:
     DrumMachineProcessor& proc;
@@ -148,3 +150,4 @@ private:
 };
 
 } // namespace dm
+

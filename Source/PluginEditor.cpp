@@ -2,6 +2,12 @@
 
 namespace dm {
 
+static juce::Colour engineModeColour(EngineMode m) {
+    switch (m) { case EngineMode::Kick: return juce::Colour(0xffe05a47); case EngineMode::Snare: return juce::Colour(0xfff0a34a);
+        case EngineMode::Clap: return juce::Colour(0xfff2d06b); case EngineMode::HatMetal: return juce::Colour(0xff6fd3e8);
+        case EngineMode::TomPerc: return juce::Colour(0xff7ddc8a); case EngineMode::FMPerc: return juce::Colour(0xffb48af0); default: return juce::Colours::white; }
+}
+
 static juce::String laneDefaultName(int lane) {
     static const char* names[kNumLanes] = {"Kick","Snare","Clap","Closed Hat","Open Hat","Perc 1","Perc 2","Bass/Tom"};
     if (lane >=0 && lane < kNumLanes) return names[lane];
@@ -350,8 +356,7 @@ DrumMachineEditor::DrumMachineEditor(DrumMachineProcessor& p)
 
     setupButton(rollBtn);
     rollBtn.setClickingTogglesState(false);
-    rollBtn.onMouseDown = [this](const juce::MouseEvent&){ proc.setRoll(selectedLane, true); };
-    rollBtn.onMouseUp = [this](const juce::MouseEvent&){ proc.setRoll(selectedLane, false); };
+    rollBtn.addMouseListener(this, false);
 
     setupButton(clearLaneBtn); clearLaneBtn.onClick=[this]{ proc.clearLanePattern(selectedLane); repaint(); };
     setupButton(clearAllBtn); clearAllBtn.onClick=[this]{ proc.clearAllPatterns(); repaint(); };
@@ -559,8 +564,8 @@ void DrumMachineEditor::applyStepEdits() {
 
 void DrumMachineEditor::loadSampleForLane() {
     fileChooser = std::make_unique<juce::FileChooser>("Load a drum sample", juce::File(), "*.wav;*.aif;*.aiff;*.mp3");
-    auto flags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
-    fileChooser->launchAsync(flags, [this](const juce::FileChooser& fc) {
+    auto chooserFlags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
+    fileChooser->launchAsync(chooserFlags, [this](const juce::FileChooser& fc) {
         auto f = fc.getResult();
         if (f.existsAsFile()) {
             proc.loadSample(selectedLane, f);
@@ -568,6 +573,19 @@ void DrumMachineEditor::loadSampleForLane() {
             refreshLaneBindings();
         }
     });
+}
+
+void DrumMachineEditor::mouseDown(const juce::MouseEvent& e) {
+    if (e.eventComponent == &rollBtn)
+        proc.setRoll(selectedLane, true);
+    juce::AudioProcessorEditor::mouseDown(e);
+}
+void DrumMachineEditor::mouseUp(const juce::MouseEvent& e) {
+    if (e.eventComponent == &rollBtn || e.originalComponent == &rollBtn)
+        proc.setRoll(selectedLane, false);
+    else
+        proc.setRoll(selectedLane, false); // safety release
+    juce::AudioProcessorEditor::mouseUp(e);
 }
 
 bool DrumMachineEditor::isInterestedInFileDrag(const juce::StringArray& files) {
@@ -763,7 +781,7 @@ void DrumMachineEditor::resized() {
     auto macroBtns2 = macroRow;
     panLabel.setBounds(macroBtns2.removeFromTop(14));
     panSlider.setBounds(macroBtns2.removeFromTop(40).reduced(2));
-    synthLevelLabel.setBounds(macroBtns2.removeFromTop(14));
+    // synthLevel slider is placed in sample knob row
     // synthLevel slider placed below in sample row area for space
 
     auto sampleRow1 = left.removeFromTop(28);
@@ -815,6 +833,11 @@ DrumMachineEditor::~DrumMachineEditor() {
 }
 
 } // namespace dm
+
+
+
+
+
 
 
 

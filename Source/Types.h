@@ -18,11 +18,7 @@ inline const char* engineModeName(EngineMode m) {
         case EngineMode::Clap: return "Clap"; case EngineMode::HatMetal: return "Hat/Metal";
         case EngineMode::TomPerc: return "Tom/Perc"; case EngineMode::FMPerc: return "FM Perc"; default: return "Kick"; }
 }
-inline juce::Colour engineModeColour(EngineMode m) {
-    switch (m) { case EngineMode::Kick: return juce::Colour(0xffe05a47); case EngineMode::Snare: return juce::Colour(0xfff0a34a);
-        case EngineMode::Clap: return juce::Colour(0xfff2d06b); case EngineMode::HatMetal: return juce::Colour(0xff6fd3e8);
-        case EngineMode::TomPerc: return juce::Colour(0xff7ddc8a); case EngineMode::FMPerc: return juce::Colour(0xffb48af0); default: return juce::Colours::white; }
-}
+// UI color helper is defined in PluginEditor.cpp to avoid graphics dependency in audio-only TUs.
 
 enum class GridResolution { Step16 = 0, Step32, Triplet8, Triplet16 };
 inline double gridStepBeats(GridResolution r) {
@@ -145,3 +141,4 @@ inline juce::String laneParamId(int lane, const juce::String& suffix) {
 }
 
 } // namespace dm
+
